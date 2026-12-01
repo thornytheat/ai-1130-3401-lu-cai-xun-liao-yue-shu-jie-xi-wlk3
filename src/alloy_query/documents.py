@@ -2,7 +2,11 @@ from pathlib import Path
 import json
 import os
 
-SCENARIOS = {"regular": "alloy_query.json", "exception": "alloy_query_exception.json"}
+SCENARIOS = {
+    "regular": "alloy_query.json",
+    "exception": "alloy_query_exception.json",
+    "unclear": "alloy_query_unclear.json",
+}
 LOCAL_CASES = Path(__file__).resolve().parents[2] / "sample_data"
 MAX_DOCUMENT_CHARS = 1_000_000
 

@@ -28,7 +28,7 @@ class QuoteIntake(BaseModel):
 
     matches: list[MatchesValueItem]
     designation: StrictStr
-    requested_mm: StrictInt
+    requested_mm: StrictInt | None
     length_state: StrictStr
     shape: StrictStr
 

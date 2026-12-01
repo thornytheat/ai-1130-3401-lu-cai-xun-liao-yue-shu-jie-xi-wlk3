@@ -6,18 +6,23 @@ import sys
 from .comparison import compare
 from .documents import SCENARIOS, read_file, read_scenario, read_stream
 from .receipt import verify
-from .workflow import STAGES, WorkflowError, probe, run
+from .workflow import STAGES, WorkflowError, compare_reviews, probe, review_slip, run
+
+
+def _values(source, fallback="regular"):
+    return (
+        read_stream(sys.stdin)
+        if source == "-"
+        else read_file(Path(source))
+        if source
+        else read_scenario(fallback)
+    )
 
 
 def decision(args):
-    values = (
-        read_stream(sys.stdin)
-        if args.input == "-"
-        else read_file(Path(args.input))
-        if args.input
-        else read_scenario(args.case)
+    return run(
+        _values(args.input, args.case), stop_at=args.stop_at, summary=args.summary
     )
-    return run(values, stop_at=args.stop_at, summary=args.summary)
 
 
 def parser():
@@ -40,6 +45,13 @@ def parser():
     amend = sub.add_parser("compare")
     amend.add_argument("original", type=Path)
     amend.add_argument("amendment", type=Path)
+    slip = sub.add_parser("review", help="生成技术复核单并回到原句对账")
+    slip_case = slip.add_mutually_exclusive_group()
+    slip_case.add_argument("--case", choices=SCENARIOS, default="regular")
+    slip_case.add_argument("--input")
+    follow = sub.add_parser("review-compare", help="比较补充前后的复核单，确认只减不增")
+    follow.add_argument("original", type=Path)
+    follow.add_argument("amendment", type=Path)
     return cli
 
 
@@ -59,6 +71,12 @@ def main(argv=None):
                 result = verify(
                     read_file(task.receipt),
                     read_file(task.input) if task.input else None,
+                )
+            case "review":
+                result = review_slip(_values(task.input, task.case))
+            case "review-compare":
+                result = compare_reviews(
+                    read_file(task.original), read_file(task.amendment)
                 )
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     except (ValueError, TypeError, KeyError) as exc:

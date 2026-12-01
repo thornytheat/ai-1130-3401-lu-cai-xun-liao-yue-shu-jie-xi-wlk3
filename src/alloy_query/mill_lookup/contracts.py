@@ -34,7 +34,7 @@ class MillLookup(BaseModel):
     alloy_grades: list[StrictStr]
     tempers: list[StrictStr]
     designation: StrictStr
-    requested_mm: StrictInt
+    requested_mm: StrictInt | None
 
     @model_validator(mode="after")
     def check_document(self) -> Self:

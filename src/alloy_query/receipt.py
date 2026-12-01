@@ -15,7 +15,7 @@ def digest(value):
     return sha256(raw.encode()).hexdigest()
 
 
-def seal(inputs, stages, result, *, completed):
+def seal(inputs, stages, result, *, completed, review=None):
     proof = dict(
         format=FORMAT,
         source_sha256=digest(inputs),
@@ -24,6 +24,8 @@ def seal(inputs, stages, result, *, completed):
         completed=completed,
         result=result,
     )
+    if review is not None:
+        proof = proof | {"review": review}
     return proof | {"receipt_sha256": digest(proof)}
 
 

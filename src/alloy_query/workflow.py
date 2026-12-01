@@ -7,6 +7,7 @@ from .mill_lookup import service as mill_lookup
 from .quote_intake import service as quote_intake
 from .documents import read_scenario
 from .receipt import seal
+from .review_slip import build as build_review, compare_slips
 
 STAGES = {
     "phrase_spans": phrase_spans,
@@ -50,12 +51,43 @@ def run(
         document.update(record["data"])
         if stage == stop_at:
             break
-    receipt = seal(values, records, record["data"], completed=stage == "quote_intake")
+    review = build_review(document) if stage == "quote_intake" else None
+    receipt = seal(
+        values,
+        records,
+        record["data"],
+        completed=stage == "quote_intake",
+        review=review,
+    )
     return (
         {key: receipt[key] for key in ("result", "receipt_sha256", "completed")}
         if summary
         else receipt
     )
+
+
+def review_slip(values: dict[str, JsonValue]):
+    """运行完整流水线并返回技术复核单及其对账结果。"""
+
+    receipt = run(values)
+    return {
+        "review": receipt["review"],
+        "reconciliation": receipt["review"]["reconciliation"],
+        "result": receipt["result"],
+        "receipt_sha256": receipt["receipt_sha256"],
+    }
+
+
+def compare_reviews(original: dict, amendment: dict):
+    """比较补充前后的复核单，确认问题只减不增。"""
+
+    before = run(original)["review"]
+    after = run(amendment)["review"]
+    return {
+        "before": before,
+        "after": after,
+        "changes": compare_slips(before, after),
+    }
 
 
 def probe(name, values=None):
